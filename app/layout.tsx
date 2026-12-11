@@ -35,6 +35,9 @@ export const metadata: Metadata = {
     "Portfolio",
   ],
   authors: [{ name: "Pankaj Kumar Mahto" }],
+  icons: {
+    icon: "/portfolio-icon.png",
+  },
   openGraph: {
     title: "Pankaj Kumar Mahto — Full-Stack Developer",
     description:
