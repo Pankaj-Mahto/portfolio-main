@@ -1,4 +1,5 @@
 import Reveal from "@/components/Reveal";
+import CountUp from "@/components/CountUp";
 import Tilt from "@/components/Tilt";
 import SectionHeading from "@/components/SectionHeading";
 import { MorphBlob, OrbitBadge } from "@/components/MotionGraphics";
@@ -56,7 +57,7 @@ export default function About() {
                   <span className="relative inline-flex h-2 w-2 rounded-full bg-[var(--accent-2)]" />
                 </span>
                 <span className="font-mono text-xs app-muted">
-                  29.38°N, 76.96°E — Panipat, India
+                         Panipat, India
                 </span>
               </div>
               </Tilt>
@@ -117,17 +118,33 @@ export default function About() {
             {/* mini stats row */}
             <Reveal delay={0.38}>
               <div className="grid grid-cols-3 divide-x divide-[var(--border)] border-y app-border py-6">
-                {[
-                  ["6+", "Projects shipped"],
-                  ["Next.js", "Frontend focus"],
-                  ["8.29", "B.Tech CGPA"],
-                ].map(([v, l]) => (
-                  <div key={l} className="px-4 first:pl-0">
+                {(
+                  [
+                    { v: 6, s: "+", l: "Projects shipped" },
+                    { v: null, l: "Frontend focus", text: "Next.js" },
+                    { v: 8.29, d: 2, l: "B.Tech CGPA" },
+                  ] as {
+                    v: number | null;
+                    d?: number;
+                    s?: string;
+                    text?: string;
+                    l: string;
+                  }[]
+                ).map((s) => (
+                  <div key={s.l} className="px-4 first:pl-0">
                     <p className="font-display text-2xl font-bold text-gradient sm:text-3xl">
-                      {v}
+                      {s.v !== null ? (
+                        <CountUp
+                          value={s.v}
+                          decimals={s.d ?? 0}
+                          suffix={s.s ?? ""}
+                        />
+                      ) : (
+                        s.text
+                      )}
                     </p>
                     <p className="mt-1 text-[11px] font-medium uppercase tracking-wider app-faint">
-                      {l}
+                      {s.l}
                     </p>
                   </div>
                 ))}

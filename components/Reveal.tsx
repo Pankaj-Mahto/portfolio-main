@@ -1,7 +1,7 @@
 "use client";
 
-import { motion } from "framer-motion";
-import type { ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
+import { gsap, ScrollTrigger } from "@/components/ScrollManager";
 
 interface RevealProps {
   children: ReactNode;
@@ -11,6 +11,7 @@ interface RevealProps {
   once?: boolean;
 }
 
+// GSAP ScrollTrigger reveal — fades/rises elements into view.
 export default function Reveal({
   children,
   delay = 0,
@@ -18,15 +19,42 @@ export default function Reveal({
   className = "",
   once = true,
 }: RevealProps) {
+  const ref = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    const ctx = gsap.context(() => {
+      if (reduced) {
+        gsap.set(el, { opacity: 1, y: 0 });
+        return;
+      }
+      gsap.fromTo(
+        el,
+        { y, opacity: 0 },
+        {
+          y: 0,
+          opacity: 1,
+          duration: 0.9,
+          delay,
+          ease: "power3.out",
+          scrollTrigger: {
+            trigger: el,
+            start: "top 88%",
+            once,
+          },
+        }
+      );
+    }, ref);
+
+    return () => ctx.revert();
+  }, [delay, y, once]);
+
   return (
-    <motion.div
-      className={className}
-      initial={{ opacity: 0, y }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once, margin: "-60px" }}
-      transition={{ duration: 0.9, delay, ease: [0.22, 1, 0.36, 1] }}
-    >
+    <div ref={ref} className={className} style={{ opacity: 0 }}>
       {children}
-    </motion.div>
+    </div>
   );
 }

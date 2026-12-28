@@ -1,6 +1,7 @@
 "use client";
 
 import Reveal from "./Reveal";
+import SplitReveal from "./SplitReveal";
 import type { ReactNode } from "react";
 
 interface SectionHeadingProps {
@@ -25,13 +26,13 @@ export default function SectionHeading({
           {eyebrow ? ` — ${eyebrow}` : ""}
         </span>
         <span className="hidden font-mono text-[11px] uppercase tracking-[0.35em] app-faint sm:block">
-          PKM © 2025
+          PKM © 2026
         </span>
       </div>
 
       {/* oversized kinetic title */}
       <h2 className="font-display mt-10 text-[12.5vw] font-bold uppercase leading-[0.95] tracking-tight app-text sm:text-7xl lg:text-8xl">
-        {title}
+        <SplitReveal>{title}</SplitReveal>
       </h2>
 
       {description && (

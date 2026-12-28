@@ -3,6 +3,7 @@
 import { useRef } from "react";
 import { motion, useScroll, useTransform } from "framer-motion";
 import Reveal from "@/components/Reveal";
+import SplitReveal from "@/components/SplitReveal";
 
 const STEPS = [
   {
@@ -55,7 +56,9 @@ export default function Process() {
             </span>
           </div>
           <h2 className="font-display mt-10 text-[12.5vw] font-bold uppercase leading-[0.95] tracking-tight app-text sm:text-7xl lg:text-8xl">
-            From Concept <span className="text-gradient">to Creation</span>
+            <SplitReveal>
+              From Concept <span className="text-gradient">to Creation</span>
+            </SplitReveal>
           </h2>
         </Reveal>
 

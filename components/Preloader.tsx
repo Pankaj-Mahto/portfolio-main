@@ -1,77 +1,78 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
+import { gsap } from "@/components/ScrollManager";
 
 interface PreloaderProps {
   onDone?: () => void;
 }
 
 export default function Preloader({ onDone }: PreloaderProps) {
-  const [count, setCount] = useState(0);
-  const [lifting, setLifting] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
+  const countRef = useRef<HTMLSpanElement>(null);
+  const barRef = useRef<HTMLDivElement>(null);
+  const tlRef = useRef<gsap.core.Timeline | null>(null);
   const done = useRef(false);
   const onDoneRef = useRef(onDone);
   onDoneRef.current = onDone;
 
-  const finish = () => {
-    if (done.current) return;
-    setCount(100);
-    setLifting(true);
-  };
-
   useEffect(() => {
+    const root = rootRef.current;
+    if (!root) return;
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const duration = reduced ? 600 : 2400;
-    const start = Date.now();
-    const step = 50;
+    const counter = { v: 0 };
 
-    // Progress tracks real elapsed time toward asset-ready; window 'load'
-    // accelerates it so we never fake the number.
-    let loaded = false;
-    const onLoad = () => { loaded = true; };
-    if (document.readyState === "complete") loaded = true;
-    else window.addEventListener("load", onLoad, { once: true });
+    const tl = gsap.timeline({
+      onComplete: () => {
+        if (done.current) return;
+        done.current = true;
+        onDoneRef.current?.();
+      },
+    });
+    tlRef.current = tl;
 
-    const id = window.setInterval(() => {
-      const p = Math.min(1, (Date.now() - start) / duration);
-      const eased = 1 - Math.pow(1 - p, 2.2);
-      // if the page finished loading early, let progress complete sooner
-      const target = loaded && p > 0.55 ? Math.min(1, p + 0.03) : eased;
-      setCount(Math.round(Math.min(target, 1) * 100));
-      if (p >= 1) {
-        window.clearInterval(id);
-        setLifting(true);
-      }
-    }, step);
-
-    const failsafe = window.setTimeout(finish, duration + 3500);
+    tl.fromTo(
+      ".pkm-fade",
+      { opacity: 0, y: 18 },
+      { opacity: 1, y: 0, duration: 0.7, stagger: 0.08, ease: "power3.out" },
+      0.2
+    )
+      .to(
+        counter,
+        {
+          v: 100,
+          duration: reduced ? 0.4 : 2,
+          ease: "power2.inOut",
+          onUpdate: () => {
+            const v = Math.round(counter.v);
+            if (countRef.current) countRef.current.textContent = String(v);
+            if (barRef.current) {
+              barRef.current.style.transform = `scaleX(${v / 100})`;
+            }
+          },
+        },
+        0.2
+      )
+      .to(
+        root,
+        { yPercent: -100, duration: reduced ? 0.35 : 0.9, ease: "expo.inOut" },
+        "+=0.2"
+      );
 
     return () => {
-      window.removeEventListener("load", onLoad);
-      window.clearInterval(id);
-      window.clearTimeout(failsafe);
+      tl.kill();
+      tlRef.current = null;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  useEffect(() => {
-    if (!lifting || done.current) return;
-    const t = window.setTimeout(() => {
-      if (done.current) return;
-      done.current = true;
-      if (rootRef.current) rootRef.current.style.display = "none";
-      onDoneRef.current?.();
-    }, 800);
-    return () => window.clearTimeout(t);
-  }, [lifting]);
+  const skip = () => {
+    if (tlRef.current) tlRef.current.progress(1);
+  };
 
   return (
     <div
       ref={rootRef}
-      className={`fixed inset-0 z-[100] flex flex-col items-center justify-center bg-[#050505] text-white transition-transform duration-700 ease-[cubic-bezier(0.76,0,0.24,1)] ${
-        lifting ? "-translate-y-full" : "translate-y-0"
-      }`}
+      className="fixed inset-0 z-[100] flex flex-col items-center justify-center bg-[#050505] text-white will-change-transform"
       aria-hidden="true"
     >
       {/* particle dots */}
@@ -89,24 +90,28 @@ export default function Preloader({ onDone }: PreloaderProps) {
         ))}
       </div>
 
-      <p className="font-mono text-[11px] font-medium uppercase tracking-[0.5em] text-neutral-400">
+      <p className="pkm-fade font-mono text-[11px] font-medium uppercase tracking-[0.5em] text-neutral-400">
         Initializing Experience
       </p>
-      <div className="mt-8 flex items-end gap-1 font-mono">
-        <span className="font-display text-6xl font-bold tabular-nums text-white md:text-8xl">
-          {count}
+      <div className="pkm-fade mt-8 flex items-end gap-1 font-mono">
+        <span
+          ref={countRef}
+          className="font-display text-6xl font-bold tabular-nums text-white md:text-8xl"
+        >
+          0
         </span>
         <span className="mb-2 text-lg text-neutral-500">%</span>
       </div>
-      <div className="mt-8 h-px w-56 overflow-hidden bg-white/10 md:w-80">
+      <div className="pkm-fade mt-8 h-px w-56 overflow-hidden bg-white/10 md:w-80">
         <div
-          className="h-full bg-gradient-to-r from-[#735cff] to-[#496bff] transition-[width] duration-100"
-          style={{ width: `${count}%` }}
+          ref={barRef}
+          className="h-full w-full origin-left bg-gradient-to-r from-[#735cff] to-[#496bff]"
+          style={{ transform: "scaleX(0)" }}
         />
       </div>
       <button
-        onClick={finish}
-        className="mt-10 font-mono text-[10px] uppercase tracking-[0.35em] text-neutral-500 transition-colors hover:text-white"
+        onClick={skip}
+        className="pkm-fade absolute bottom-8 font-mono text-[10px] uppercase tracking-[0.35em] text-neutral-500 transition-colors hover:text-white"
         tabIndex={-1}
       >
         Skip — Enter ↵

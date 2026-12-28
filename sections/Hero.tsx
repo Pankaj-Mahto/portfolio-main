@@ -4,7 +4,7 @@ import { useEffect, useRef } from "react";
 import { motion } from "framer-motion";
 import { ArrowUpRight, ArrowDown } from "lucide-react";
 import { FaGithub } from "react-icons/fa";
-import { gsap, ScrollTrigger, useScrollTo } from "@/components/ScrollManager";
+import { gsap, ScrollTrigger, SplitText, useScrollTo } from "@/components/ScrollManager";
 import Magnetic from "@/components/Magnetic";
 import { MorphBlob, DrawLine } from "@/components/MotionGraphics";
 import Parallax from "@/components/Parallax";
@@ -26,6 +26,76 @@ export default function Hero() {
       { y: 0, opacity: 1, duration: 1.1, ease: "power3.out", stagger: 0.08 }
     );
 
+    // Split headline into chars for a masked per-line reveal
+    const splits: SplitText[] = [];
+    const chars: HTMLElement[] = [];
+    if (!reduced) {
+      gsap.utils.toArray<HTMLElement>(".hero-line").forEach((line) => {
+        const split = new SplitText(line, { type: "chars", charsClass: "hero-char" });
+        splits.push(split);
+        chars.push(...(split.chars as HTMLElement[]));
+      });
+      if (chars.length) {
+        tl.fromTo(
+          chars,
+          { yPercent: 115, rotate: 4 },
+          { yPercent: 0, rotate: 0, duration: 1.15, ease: "power4.out", stagger: 0.028 },
+          0.1
+        );
+      }
+    }
+
+    // Magnetic chars — gently attracted to the cursor once the intro ends
+    let introDone = false;
+    const mouse = { x: -9999, y: -9999 };
+    const state = chars.map(() => ({ x: 0, y: 0, tx: 0, ty: 0 }));
+
+    const onMouseMove = (e: MouseEvent) => {
+      mouse.x = e.clientX;
+      mouse.y = e.clientY;
+    };
+    window.addEventListener("mousemove", onMouseMove, { passive: true });
+
+    function tick() {
+      if (!introDone || reduced || !chars.length) return;
+      const sec = sectionRef.current;
+      if (!sec) return;
+      const bounds = sec.getBoundingClientRect();
+      const visible = bounds.bottom > 0 && bounds.top < window.innerHeight;
+      for (let i = 0; i < chars.length; i++) {
+        const s = state[i];
+        s.tx = 0;
+        s.ty = 0;
+        if (visible) {
+          const r = chars[i].getBoundingClientRect();
+          const cx = r.left + r.width / 2;
+          const cy = r.top + r.height / 2;
+          const dx = mouse.x - cx;
+          const dy = mouse.y - cy;
+          const dist = Math.hypot(dx, dy);
+          const RADIUS = 150;
+          if (dist < RADIUS && dist > 0.01) {
+            const force = (1 - dist / RADIUS) * 18;
+            s.tx = (dx / dist) * force;
+            s.ty = (dy / dist) * force;
+          }
+        }
+        s.x += (s.tx - s.x) * 0.14;
+        s.y += (s.ty - s.y) * 0.14;
+        if (Math.abs(s.x) > 0.05 || Math.abs(s.y) > 0.05) {
+          gsap.set(chars[i], { x: s.x, y: s.y });
+        } else if (s.x !== 0 || s.y !== 0) {
+          s.x = 0;
+          s.y = 0;
+          gsap.set(chars[i], { x: 0, y: 0 });
+        }
+      }
+    }
+    gsap.ticker.add(tick);
+    tl.eventCallback("onComplete", () => {
+      introDone = true;
+    });
+
     if (!reduced && contentRef.current && trigger) {
       gsap.to(contentRef.current, {
         y: -120,
@@ -42,6 +112,9 @@ export default function Hero() {
 
     return () => {
       tl.kill();
+      window.removeEventListener("mousemove", onMouseMove);
+      gsap.ticker.remove(tick);
+      splits.forEach((s) => s.revert());
       ScrollTrigger.getAll().forEach((t) => {
         if (t.trigger === trigger) t.kill();
       });
@@ -84,11 +157,22 @@ export default function Hero() {
           </span>
         </div>
 
-        {/* headline */}
-        <h1 className="hero-el font-display text-[15vw] font-bold uppercase leading-[0.9] tracking-tight app-text sm:text-[12vw] lg:text-[9rem]">
-          <span className="glitch block" data-text="Engineering">Engineering</span>
-          <span className="glitch block text-gradient" data-text="The">The</span>
-          <span className="glitch block text-outline" data-text="Impossible.">Impossible.</span>
+        {/* headline — each line masked, chars revealed by GSAP + magnetic on hover */}
+        <h1 className="font-display text-[15vw] font-bold uppercase leading-[0.9] tracking-tight app-text sm:text-[12vw] lg:text-[9rem]">
+          {[
+            { text: "Engineering", cls: "" },
+            { text: "The", cls: "text-gradient" },
+            { text: "Impossible.", cls: "text-outline" },
+          ].map((l) => (
+            <span
+              key={l.text}
+              className="block overflow-hidden pb-[0.1em] -mb-[0.1em]"
+            >
+              <span className={`hero-line glitch block ${l.cls}`} data-text={l.text}>
+                {l.text}
+              </span>
+            </span>
+          ))}
         </h1>
 
         <p className="hero-el mt-10 max-w-xl text-sm leading-relaxed app-muted sm:text-base">

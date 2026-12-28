@@ -10,9 +10,10 @@ import {
 import Lenis from "lenis";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
+import { SplitText } from "gsap/SplitText";
 import type LenisType from "lenis";
 
-gsap.registerPlugin(ScrollTrigger);
+gsap.registerPlugin(ScrollTrigger, SplitText);
 
 interface ScrollContextValue {
   scrollToId: (id: string) => void;
@@ -41,9 +42,12 @@ export function ScrollProvider({ children }: { children: ReactNode }) {
     gsap.ticker.lagSmoothing(0);
 
     const st = window.setTimeout(() => ScrollTrigger.refresh(), 400);
+    const onLoad = () => ScrollTrigger.refresh();
+    window.addEventListener("load", onLoad);
 
     return () => {
       window.clearTimeout(st);
+      window.removeEventListener("load", onLoad);
       gsap.ticker.remove(raf);
       lenis.destroy();
       lenisRef.current = null;
@@ -76,4 +80,4 @@ export function useScrollTo(): (id: string) => void {
   );
 }
 
-export { ScrollTrigger, gsap };
+export { ScrollTrigger, SplitText, gsap };

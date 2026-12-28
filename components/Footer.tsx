@@ -1,7 +1,9 @@
 "use client";
 
+import { useEffect, useRef } from "react";
 import { ArrowUp } from "lucide-react";
 import { FaGithub, FaLinkedin, FaTwitter } from "react-icons/fa";
+import { gsap, SplitText } from "@/components/ScrollManager";
 import Magnetic from "./Magnetic";
 import Reveal from "./Reveal";
 import { useScrollTo } from "./ScrollManager";
@@ -9,12 +11,61 @@ import { useScrollTo } from "./ScrollManager";
 export default function Footer() {
   const year = new Date().getFullYear();
   const scrollToId = useScrollTo();
+  const wordRef = useRef<HTMLParagraphElement>(null);
+  const sectionRef = useRef<HTMLElement>(null);
+
+  // giant wordmark drifts & fades as the footer leaves view
+  useEffect(() => {
+    const word = wordRef.current;
+    const section = sectionRef.current;
+    if (!word || !section) return;
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (reduced) return;
+
+    const ctx = gsap.context(() => {
+      gsap.fromTo(
+        word,
+        { yPercent: 22 },
+        {
+          yPercent: -14,
+          ease: "none",
+          scrollTrigger: {
+            trigger: section,
+            start: "top bottom",
+            end: "bottom bottom",
+            scrub: 0.6,
+          },
+        }
+      );
+
+      // SplitText — letters rise one by one from below inside per-char masks
+      const split = new SplitText(word, {
+        type: "chars",
+        mask: "chars",
+        charsClass: "footer-char",
+      });
+      gsap.fromTo(
+        split.chars,
+        { yPercent: 115 },
+        {
+          yPercent: 0,
+          duration: 1.15,
+          ease: "power4.out",
+          stagger: 0.08,
+          scrollTrigger: { trigger: word, start: "top 92%", once: true },
+        }
+      );
+    }, sectionRef);
+
+    return () => ctx.revert();
+  }, []);
 
   return (
-    <footer className="app-bg-2 border-t app-border">
+    <footer ref={sectionRef} className="app-bg-2 border-t app-border">
       <div className="mx-auto max-w-7xl px-6 pt-20">
         <Reveal>
           <p
+            ref={wordRef}
             aria-hidden="true"
             className="text-stroke select-none text-center font-display text-[18vw] font-bold leading-[0.85] tracking-tight opacity-60 md:text-[11rem]"
           >

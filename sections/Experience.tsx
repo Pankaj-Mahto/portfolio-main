@@ -1,18 +1,19 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Network, BookOpen, Trophy, Award, ChevronDown, GraduationCap } from "lucide-react";
 import { AnimatePresence, motion } from "framer-motion";
 import Reveal from "@/components/Reveal";
 import SectionHeading from "@/components/SectionHeading";
+import { gsap, ScrollTrigger } from "@/components/ScrollManager";
 
 const experiences = [
   {
     icon: Network,
     kind: "Current Role",
     title: "Software Engineer — Frontend Developer",
-    company: "Next.js · TypeScript",
-    period: "2025 – Present",
+    company: "PerfectKode Software Technology",
+    period: "2026 – Present",
     description:
       "Building modern frontend experiences with Next.js and TypeScript — component-driven architecture, type-safe data flow, and performance-focused React applications.",
   },
@@ -21,7 +22,7 @@ const experiences = [
     kind: "Internship",
     title: "Full-Stack Developer Intern",
     company: "Ardent Software Services",
-    period: "Jun 2025 – Aug 2025",
+    period: "Jun 2026 – Aug 2026",
     description:
       "Developed and maintained responsive, user-centric interfaces using React.js, focusing on performance, usability, and clean component design.",
   },
@@ -126,6 +127,33 @@ function EduRow({
 
 export default function Experience() {
   const [openIndex, setOpenIndex] = useState(0);
+  const spineRef = useRef<HTMLDivElement>(null);
+
+  // GSAP-drawn timeline spine
+  useEffect(() => {
+    const spine = spineRef.current;
+    const wrap = spine?.parentElement;
+    if (!spine || !wrap) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const tween = gsap.fromTo(
+      spine,
+      { scaleY: 0 },
+      {
+        scaleY: 1,
+        ease: "none",
+        scrollTrigger: {
+          trigger: wrap,
+          start: "top 75%",
+          end: "bottom 55%",
+          scrub: 0.6,
+        },
+      }
+    );
+    return () => {
+      tween.scrollTrigger?.kill();
+      tween.kill();
+    };
+  }, []);
 
   return (
     <section id="experience" className="section-bg relative overflow-hidden py-28 md:py-36">
@@ -146,7 +174,7 @@ export default function Experience() {
 
         {/* Work timeline */}
         <div className="relative mx-auto max-w-4xl">
-          <div className="absolute bottom-0 left-[7px] top-2 w-px bg-gradient-to-b from-[var(--accent)] via-[var(--border-strong)] to-transparent md:left-1/2" />
+          <div ref={spineRef} className="absolute bottom-0 left-[7px] top-2 w-px bg-gradient-to-b from-[var(--accent)] via-[var(--border-strong)] to-transparent md:left-1/2" />
           {experiences.map((exp, i) => (
             <Reveal key={i} delay={i * 0.1} className="relative pb-14 pl-10 md:pl-0">
               <span className="absolute left-0 top-2 flex h-[15px] w-[15px] items-center justify-center md:left-1/2 md:-translate-x-1/2">
